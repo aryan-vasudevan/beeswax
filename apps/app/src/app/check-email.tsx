@@ -1,11 +1,12 @@
 import * as Linking from 'expo-linking';
-import { router, useLocalSearchParams, useTheme } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { authErrorMessage } from '@/auth/errors';
 import { AuthScreen, Button, FormMessage } from '@/components/auth-form';
 import { supabase } from '@/lib/supabase';
+import { useTheme } from '@/theme';
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -14,7 +15,9 @@ export default function CheckEmail() {
   const { colors } = useTheme();
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
   const [sending, setSending] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  // Resending can fail or succeed, and the two read differently, so the tone
+  // travels with the text instead of being guessed at render time.
+  const [message, setMessage] = useState<{ text: string; tone: 'error' | 'success' } | null>(null);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -31,7 +34,11 @@ export default function CheckEmail() {
       options: { emailRedirectTo: Linking.createURL('/') },
     });
     setSending(false);
-    setMessage(error ? authErrorMessage(error) : 'Sent. Check your inbox.');
+    setMessage(
+      error
+        ? { text: authErrorMessage(error), tone: 'error' }
+        : { text: 'Sent. Check your inbox.', tone: 'success' },
+    );
     setCooldown(RESEND_COOLDOWN_SECONDS);
   }
 
@@ -42,7 +49,7 @@ export default function CheckEmail() {
           ? `We sent a link to ${email}. Open it on this device to finish setting up your hive.`
           : 'We sent you a link. Open it on this device to finish setting up your hive.'}
       </Text>
-      {message ? <FormMessage>{message}</FormMessage> : null}
+      {message ? <FormMessage tone={message.tone}>{message.text}</FormMessage> : null}
       {email ? (
         <Button
           label={cooldown > 0 ? `Send again in ${cooldown}s` : 'Send again'}

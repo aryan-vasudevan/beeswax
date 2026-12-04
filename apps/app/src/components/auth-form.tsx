@@ -1,4 +1,3 @@
-import { useTheme } from 'expo-router';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -13,8 +12,13 @@ import {
   View,
 } from 'react-native';
 
-// Plain building blocks for the auth screens. The real visual language comes
-// with the design system (BWX-6); these only need to be clear and accessible.
+import { useTheme } from '@/theme';
+
+// The building blocks of the auth screens. Colours come from the hive tokens,
+// never from React Navigation's theme: that one carries six colours and none
+// of the ones with a contrast floor attached -- onAccent, textMuted,
+// borderStrong, danger -- so reaching for it means reaching for a raw hex and
+// hoping. check-contrast.mts holds every pair used below.
 
 export function AuthScreen({ title, children }: { title: string; children: ReactNode }) {
   const { colors } = useTheme();
@@ -44,22 +48,21 @@ export function Field({ label, error, hint, ...input }: FieldProps) {
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor={colors.border}
+        placeholderTextColor={colors.textMuted}
         style={[
           styles.input,
-          { borderColor: error ? colors.notification : colors.border, color: colors.text },
+          // A field's outline is a control boundary, which AA holds to 3:1, so
+          // it takes borderStrong rather than the hairline `border`.
+          { borderColor: error ? colors.danger : colors.borderStrong, color: colors.text },
         ]}
         {...input}
       />
       {error ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[styles.note, { color: colors.notification }]}
-        >
+        <Text accessibilityLiveRegion="polite" style={[styles.note, { color: colors.danger }]}>
           {error}
         </Text>
       ) : hint ? (
-        <Text style={[styles.note, styles.muted, { color: colors.text }]}>{hint}</Text>
+        <Text style={[styles.note, { color: colors.textMuted }]}>{hint}</Text>
       ) : null}
     </View>
   );
@@ -84,7 +87,7 @@ export function Button({ label, onPress, busy, disabled, variant = 'primary' }: 
         disabled={inactive}
         style={styles.link}
       >
-        <Text style={[styles.linkText, { color: colors.primary }]}>{label}</Text>
+        <Text style={[styles.linkText, { color: colors.accentText }]}>{label}</Text>
       </Pressable>
     );
   }
@@ -96,18 +99,43 @@ export function Button({ label, onPress, busy, disabled, variant = 'primary' }: 
       disabled={inactive}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: colors.primary, opacity: inactive ? 0.5 : pressed ? 0.8 : 1 },
+        {
+          // A press swaps the fill instead of fading it: accentPressed is
+          // toned to keep its contrast with the label, which opacity would
+          // quietly give away. Dimming is left to the inactive state, which
+          // AA exempts.
+          backgroundColor: pressed ? colors.accentPressed : colors.accent,
+          opacity: inactive ? 0.5 : 1,
+        },
       ]}
     >
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{label}</Text>}
+      {busy ? (
+        <ActivityIndicator color={colors.onAccent} />
+      ) : (
+        <Text style={[styles.buttonText, { color: colors.onAccent }]}>{label}</Text>
+      )}
     </Pressable>
   );
 }
 
-export function FormMessage({ children }: { children: ReactNode }) {
+/**
+ * A line of feedback under a form. `tone` picks the colour, because honey --
+ * what the navigation theme offered here -- reads as emphasis rather than as
+ * a problem, and a confirmation in the error colour reads as a failure.
+ */
+export function FormMessage({
+  children,
+  tone = 'error',
+}: {
+  children: ReactNode;
+  tone?: 'error' | 'success';
+}) {
   const { colors } = useTheme();
   return (
-    <Text accessibilityLiveRegion="polite" style={[styles.message, { color: colors.notification }]}>
+    <Text
+      accessibilityLiveRegion="polite"
+      style={[styles.message, { color: tone === 'error' ? colors.danger : colors.success }]}
+    >
       {children}
     </Text>
   );
@@ -128,9 +156,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   note: { fontSize: 13 },
-  muted: { opacity: 0.6 },
   button: { alignItems: 'center', borderRadius: 10, marginTop: 8, paddingVertical: 14 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  buttonText: { fontSize: 16, fontWeight: '600' },
   link: { alignItems: 'center', paddingVertical: 8 },
   linkText: { fontSize: 15, fontWeight: '500' },
   message: { fontSize: 14 },
