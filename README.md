@@ -19,7 +19,34 @@ npm workspaces. Run everything from the repo root.
 npm install
 cp apps/app/.env.example apps/app/.env    # fill in from `supabase status`
 supabase start          # then sign in as alice@beeswax.test / password123
-npm start               # then press i, a or w
+npm start               # then press w for web
+```
+
+Web runs straight from `npm start`. iOS and Android need a development
+build, which compiles the native projects from this app's own dependencies:
+
+```sh
+npm run ios -w @beeswax/app        # expo run:ios
+npm run android -w @beeswax/app    # expo run:android
+```
+
+**Expo Go cannot open this project.** Each Expo Go build supports exactly one
+SDK version, and the build on the App Store stops at SDK 54; this app is on
+SDK 57, so Expo Go fetches the bundle and then closes with no error. Pressing
+`i` or `a` at the `npm start` prompt goes through Expo Go, which is why those
+two scripts call `expo run:*` instead.
+
+The first `expo run:ios` runs `prebuild`, which generates `apps/app/ios/`.
+That directory is gitignored on purpose -- the native projects are generated
+from `app.json`, never edited by hand, and deleting them is always safe.
+
+iOS needs Xcode proper, not just the Command Line Tools:
+
+```sh
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+sudo xcodebuild -license accept
+xcodebuild -runFirstLaunch
+xcodebuild -downloadPlatform iOS   # simulator runtimes ship separately
 ```
 
 ## Checks
