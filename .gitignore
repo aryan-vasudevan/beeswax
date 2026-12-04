@@ -12,3 +12,8 @@ node_modules/
 
 # Git worktrees, created by tooling inside the repo
 .claude/worktrees/
+
+# Per-machine tool permissions. .claude/settings.json is the shared one and
+# belongs in git; the .local override is whatever one person has allowed
+# themselves, and committing it hands those grants to everybody.
+.claude/settings.local.json
